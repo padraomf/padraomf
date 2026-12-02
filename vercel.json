@@ -556,6 +556,13 @@
       }
     },
     {
+      "src": "/projeto-sergio\\-do\\-forro\\-dvd\\-in\\-casa\\.html",
+      "status": 301,
+      "headers": {
+        "Location": "https://www.padraomf.com/sergio-do-forro-dvd-in-casa.html"
+      }
+    },
+    {
       "src": "/projeto-youtube\\-WlWj5_kKuGQ\\.html",
       "status": 301,
       "headers": {

@@ -1071,6 +1071,18 @@
     "path": "vamos-vaqueiro.html"
   },
   {
+    "id": "sergio-do-forro-dvd-in-casa",
+    "category": "audiovisual",
+    "title": "Sérgio do Forró In Casa",
+    "type": "Maquete interativa 3D",
+    "description": "Explore a maquete da gravação do DVD de Sérgio do Forró In Casa. Veja o palco, a passarela, o público e as câmeras, e acompanhe a abertura no ritmo de Viciado em Mulher.",
+    "image": "assets/projetos/sergio-forro/mapa-aereo.webp",
+    "interactive": "assets/projetos/sergio-forro/maquete.html",
+    "artist": "Maciel Félix",
+    "demo": false,
+    "path": "sergio-do-forro-dvd-in-casa.html"
+  },
+  {
     "id": "youtube-WlWj5_kKuGQ",
     "category": "audiovisual",
     "title": "A nova regra do jogo",

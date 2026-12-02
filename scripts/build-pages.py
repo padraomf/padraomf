@@ -61,7 +61,20 @@ for p in projects:
     source = dist / image_for(p)
     path = f'assets/share/{p["id"]}.jpg'
     with Image.open(source) as im:
-        im.convert('RGB').save(dist / path, quality=90, optimize=True)
+        image_options = {}
+        if p.get('artist'):
+            artist = p['artist']
+            exif = im.getexif()
+            exif[315] = artist.encode('latin-1')
+            image_options['exif'] = exif
+            image_options['xmp'] = (
+                '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+                '<rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator><rdf:Seq><rdf:li>'
+                + escape(artist) + '</rdf:li></rdf:Seq></dc:creator></rdf:Description></rdf:RDF></x:xmpmeta>'
+            ).encode('utf-8')
+            if im.info.get('icc_profile'):
+                image_options['icc_profile'] = im.info['icc_profile']
+        im.convert('RGB').save(dist / path, quality=90, optimize=True, **image_options)
         share_images[p['id']] = (path, im.width, im.height)
 
 def metadata(title, description, path, records):
@@ -113,6 +126,11 @@ def service_links(current=''):
     return ''.join(f'<a href="{c["path"]}"'+(' aria-current="page"' if c['id']==current else '')+f'>{escape(c["name"])}</a>' for c in categories)
 
 def card_markup(p,eager=False):
+    if p.get('interactive'):
+        return (f'<a class="card static-card interactive-card" href="{escape(p["path"], quote=True)}">'
+                f'<span class="card-art">{interactive_cover(p, eager)}</span>'
+                f'<span class="card-label">{escape(p["title"])}</span>'
+                f'<span class="card-meta">{escape(p["type"])}</span></a>')
     video=bool(p.get('video'))
     art=f'<span class="card-art"><img src="{image_for(p)}" alt="" width="600" height="800" loading="{"eager" if eager else "lazy"}" decoding="async"><span class="card-open">'+('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 10 7-10 7Z" fill="currentColor"/></svg>' if video else arrow)+'</span>'
     label=f'<span class="card-label">{escape(p["title"])}</span>'
@@ -169,6 +187,22 @@ def youtube_markup(p, hover=False):
     embed=youtube_embed_url(p)
     return f'<div class="youtube-shell" data-youtube="{p["youtubeId"]}" data-title="{escape(p["title"],quote=True)}" data-hover="{str(hover).lower()}"><iframe src="{escape(embed,quote=True)}" title="{escape(p["title"],quote=True)}" loading="lazy" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'
 
+def interactive_cover(p, eager=False):
+    with Image.open(dist / image_for(p)) as artwork:
+        width, height = artwork.size
+    loading = 'eager' if eager else 'lazy'
+    return (f'<img src="{escape(image_for(p), quote=True)}" width="{width}" height="{height}"'
+            f' alt="Vista aérea da maquete de {escape(p["title"], quote=True)}" loading="{loading}" decoding="async">')
+
+def interactive_media(p):
+    path = escape(p['interactive'], quote=True)
+    title = escape('Maquete 3D de ' + p['title'], quote=True)
+    return (f'<div class="interactive-preview" data-interactive-preview>'
+            f'<div data-scene-cover><a class="interactive-cover" href="{path}" aria-label="{title}">{interactive_cover(p, True)}</a>'
+            f'<a class="button button-green" href="{path}" data-launch-scene>Explorar maquete 3D</a></div>'
+            f'<iframe title="{title}" data-scene-frame allow="autoplay; fullscreen" allowfullscreen hidden></iframe>'
+            f'<a class="interactive-direct" href="{path}" target="_blank" rel="noopener" data-direct-scene hidden>Abrir maquete em nova aba</a></div>')
+
 def page(main, service='', project=None, about=False, error=False):
     category = next((c for c in categories if c['id'] == service), None)
     title = f'{project["title"]} | {project["type"]} | Padrão MF' if project else category.get('seoTitle',f'{category["name"]} — Padrão MF') if category else 'Padrão MF | Design e Audiovisual em Juazeiro e Petrolina'
@@ -184,6 +218,10 @@ def page(main, service='', project=None, about=False, error=False):
         path='404.html'
     records = [project] if project else [p for p in projects if p['category']==service][:3] if category else []
     contact = whatsapp(category, project)
+    interactive_styles = (f'<link rel="stylesheet" href="{asset_url("assets/interactive-project.css")}">'
+                          if not about and not error and (not category or service == 'audiovisual') else '')
+    interactive_script = (f'<script src="{asset_url("assets/interactive-project.js")}" defer></script>'
+                          if project and project.get('interactive') else '')
     return f'''<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -205,7 +243,7 @@ def page(main, service='', project=None, about=False, error=False):
   <link rel="stylesheet" href="{asset_url('assets/scroll-effects.css')}">
   <link rel="stylesheet" href="{asset_url('assets/reel-player.css')}">
   <link rel="stylesheet" href="{asset_url('assets/typography.css')}">
-  <script src="{asset_url('assets/data.js')}" defer></script>
+{'  ' + interactive_styles + chr(10) if interactive_styles else ''}{'  ' + interactive_script + chr(10) if interactive_script else ''}  <script src="{asset_url('assets/data.js')}" defer></script>
   <script src="{asset_url('assets/media-touch.js')}" defer></script>
   <script src="{asset_url('assets/youtube-player.js')}" defer></script>
   <script src="{asset_url('assets/app.js')}" defer></script>
@@ -280,7 +318,10 @@ for index, category in enumerate(categories, 1):
     if category['id']=='audiovisual':
         grid_content=''
         for work in [p for p in projects if p['category']=='audiovisual']:
-            grid_content += f'<article class="work-item audiovisual-item">{youtube_markup(work,True)}<h2 class="work-title">{escape(work["title"])}</h2><span class="detail-type">{escape(work["type"])}</span><p class="work-description">{escape(work["description"])}</p><div class="work-actions"><a class="work-detail" data-open-project="{work["id"]}" href="{project_path(work)}">Ver projeto</a><a class="work-whatsapp" {whatsapp(project=work)} data-contact-project="{work["id"]}">WhatsApp ↗</a>{share_button(project=work)}</div></article>'
+            visual = (f'<a class="interactive-cover" href="{escape(project_path(work), quote=True)}">{interactive_cover(work, True)}</a>'
+                      if work.get('interactive') else youtube_markup(work, True))
+            modal = '' if work.get('interactive') else f' data-open-project="{work["id"]}"'
+            grid_content += f'<article class="work-item audiovisual-item">{visual}<h2 class="work-title">{escape(work["title"])}</h2><span class="detail-type">{escape(work["type"])}</span><p class="work-description">{escape(work["description"])}</p><div class="work-actions"><a class="work-detail"{modal} href="{project_path(work)}">Ver projeto</a><a class="work-whatsapp" {whatsapp(project=work)} data-contact-project="{work["id"]}">WhatsApp ↗</a>{share_button(project=work)}</div></article>'
     main = f'''<main id="portfolio">
     <section class="service-heading" aria-labelledby="service-title">
       <a class="breadcrumb" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 7 7 7M3 12h18"/></svg>Voltar ao portfólio</a>
@@ -304,7 +345,9 @@ def related_projects(project):
 
 for p in projects:
     category=category_for(p)
-    if p.get('youtubeId'):
+    if p.get('interactive'):
+        media=interactive_media(p)
+    elif p.get('youtubeId'):
         media=youtube_markup(p)
     elif p.get('video'):
         media=f'<video src="{p["video"]}" poster="{image_for(p)}" controls playsinline preload="none" aria-label="{escape(p["title"],quote=True)}"></video>'
@@ -314,7 +357,7 @@ for p in projects:
         media=f'<img src="{image_for(p)}" alt="{escape(p["title"],quote=True)}" width="{width}" height="{height}" decoding="async">'
     main=f'''<main id="portfolio" class="detail-page">
       <a class="breadcrumb" href="{category['path']}">← Voltar para {escape(category['name'])}</a>
-      <article class="detail-layout">
+      <article class="detail-layout{' interactive-layout' if p.get('interactive') else ''}">
         <div class="project-media detail-media">{media}</div>
         <div class="detail-info"><div class="eyebrow">{escape(category['label'])}</div><h1>{escape(p['title'])}</h1><span class="detail-type">{escape(p['type'])}</span><p>{escape(p['description'])}</p><div class="detail-actions"><a class="button button-green" {whatsapp(project=p)}>Quero um projeto assim · WhatsApp {arrow}</a>{share_button(project=p)}</div><a class="work-detail" href="{category['path']}">Ver mais trabalhos deste serviço</a></div>
       </article>
