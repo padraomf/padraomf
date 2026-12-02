@@ -117,6 +117,9 @@ def metadata(title, description, path, records):
     return '\n  '.join(tags)
 
 share_icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 12v8h14v-8"/></svg>'
+def project_modal_attr(project):
+    return '' if project.get('interactive') else f' data-open-project="{escape(project["id"], quote=True)}"'
+
 def share_button(project=None,category=None):
     record=project or category
     attr='data-share-project' if project else 'data-share-service'
@@ -197,11 +200,10 @@ def interactive_cover(p, eager=False):
 def interactive_media(p):
     path = escape(p['interactive'], quote=True)
     title = escape('Maquete 3D de ' + p['title'], quote=True)
-    return (f'<div class="interactive-preview" data-interactive-preview>'
-            f'<div data-scene-cover><a class="interactive-cover" href="{path}" aria-label="{title}">{interactive_cover(p, True)}</a>'
-            f'<a class="button button-green" href="{path}" data-launch-scene>Explorar maquete 3D</a></div>'
-            f'<iframe title="{title}" data-scene-frame allow="autoplay; fullscreen" allowfullscreen hidden></iframe>'
-            f'<a class="interactive-direct" href="{path}" target="_blank" rel="noopener" data-direct-scene hidden>Abrir maquete em nova aba</a></div>')
+    return (f'<div class="interactive-preview">'
+            f'<iframe src="{path}" title="{title}" data-interactive-viewer allow="autoplay; fullscreen" allowfullscreen></iframe>'
+            f'<a class="interactive-direct" href="{path}" target="_blank" rel="noopener">Abrir maquete em nova aba</a></div>')
+
 
 def page(main, service='', project=None, about=False, error=False):
     category = next((c for c in categories if c['id'] == service), None)
@@ -218,10 +220,11 @@ def page(main, service='', project=None, about=False, error=False):
         path='404.html'
     records = [project] if project else [p for p in projects if p['category']==service][:3] if category else []
     contact = whatsapp(category, project)
+    show_interactive_styles = not about and not error and (
+        not category or any(p.get('interactive') and p['category'] == service for p in projects)
+    )
     interactive_styles = (f'<link rel="stylesheet" href="{asset_url("assets/interactive-project.css")}">'
-                          if not about and not error and (not category or service == 'audiovisual') else '')
-    interactive_script = (f'<script src="{asset_url("assets/interactive-project.js")}" defer></script>'
-                          if project and project.get('interactive') else '')
+                          if show_interactive_styles else '')
     return f'''<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -243,7 +246,7 @@ def page(main, service='', project=None, about=False, error=False):
   <link rel="stylesheet" href="{asset_url('assets/scroll-effects.css')}">
   <link rel="stylesheet" href="{asset_url('assets/reel-player.css')}">
   <link rel="stylesheet" href="{asset_url('assets/typography.css')}">
-{'  ' + interactive_styles + chr(10) if interactive_styles else ''}{'  ' + interactive_script + chr(10) if interactive_script else ''}  <script src="{asset_url('assets/data.js')}" defer></script>
+{'  ' + interactive_styles + chr(10) if interactive_styles else ''}  <script src="{asset_url('assets/data.js')}" defer></script>
   <script src="{asset_url('assets/media-touch.js')}" defer></script>
   <script src="{asset_url('assets/youtube-player.js')}" defer></script>
   <script src="{asset_url('assets/app.js')}" defer></script>
@@ -314,14 +317,13 @@ for index, category in enumerate(categories, 1):
     count = sum(p['category'] == category['id'] for p in projects)
     contact = whatsapp(category)
     faq_content=''.join('<details><summary>'+escape(item['question'])+'</summary><p>'+escape(item['answer'])+'</p></details>' for item in category.get('faq',[]))
-    grid_content=''.join(f'<article class="work-item">{card_markup(work,i<2)}<p class="work-description">{escape(work["description"])}</p><div class="work-actions"><a class="work-detail" data-open-project="{work["id"]}" href="{work["path"]}">Ver projeto</a><a class="work-whatsapp" {whatsapp(project=work)} data-contact-project="{work["id"]}">WhatsApp ↗</a>{share_button(project=work)}</div></article>' for i,work in enumerate(p for p in projects if p['category']==category['id']))
+    faq = (f'<section class="service-faq" aria-labelledby="faq-title"><h2 id="faq-title">Dúvidas sobre {escape(category["label"])}</h2>{faq_content}</section>'
+           if faq_content else '')
+    grid_content=''.join(f'<article class="work-item">{card_markup(work,i<2)}<p class="work-description">{escape(work["description"])}</p><div class="work-actions"><a class="work-detail"{project_modal_attr(work)} href="{work["path"]}">Ver projeto</a><a class="work-whatsapp" {whatsapp(project=work)} data-contact-project="{work["id"]}">WhatsApp ↗</a>{share_button(project=work)}</div></article>' for i,work in enumerate(p for p in projects if p['category']==category['id']))
     if category['id']=='audiovisual':
         grid_content=''
         for work in [p for p in projects if p['category']=='audiovisual']:
-            visual = (f'<a class="interactive-cover" href="{escape(project_path(work), quote=True)}">{interactive_cover(work, True)}</a>'
-                      if work.get('interactive') else youtube_markup(work, True))
-            modal = '' if work.get('interactive') else f' data-open-project="{work["id"]}"'
-            grid_content += f'<article class="work-item audiovisual-item">{visual}<h2 class="work-title">{escape(work["title"])}</h2><span class="detail-type">{escape(work["type"])}</span><p class="work-description">{escape(work["description"])}</p><div class="work-actions"><a class="work-detail"{modal} href="{project_path(work)}">Ver projeto</a><a class="work-whatsapp" {whatsapp(project=work)} data-contact-project="{work["id"]}">WhatsApp ↗</a>{share_button(project=work)}</div></article>'
+            grid_content += f'<article class="work-item audiovisual-item">{youtube_markup(work, True)}<h2 class="work-title">{escape(work["title"])}</h2><span class="detail-type">{escape(work["type"])}</span><p class="work-description">{escape(work["description"])}</p><div class="work-actions"><a class="work-detail"{project_modal_attr(work)} href="{project_path(work)}">Ver projeto</a><a class="work-whatsapp" {whatsapp(project=work)} data-contact-project="{work["id"]}">WhatsApp ↗</a>{share_button(project=work)}</div></article>'
     main = f'''<main id="portfolio">
     <section class="service-heading" aria-labelledby="service-title">
       <a class="breadcrumb" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 7 7 7M3 12h18"/></svg>Voltar ao portfólio</a>
@@ -329,12 +331,11 @@ for index, category in enumerate(categories, 1):
       <h1 id="service-title">{escape(category.get('heading',category['name']))}</h1>
       <p>{escape(category['description'])}</p>
       <p style="margin-top:16px">{escape(category.get('details',''))}</p>
-      <div class="service-summary"><span class="service-count"><strong>{count:02d}</strong> trabalhos</span><a class="button button-green" {contact}>Vamos criar seu projeto {arrow}</a>{share_button(category=category)}</div>
+      <div class="service-summary"><span class="service-count"><strong>{count:02d}</strong> {"trabalho" if count == 1 else "trabalhos"}</span><a class="button button-green" {contact}>Vamos criar seu projeto {arrow}</a>{share_button(category=category)}</div>
     </section>
     <nav class="service-nav" id="service-nav" aria-label="Outros serviços">{service_links(category['id'])}</nav>
     <section class="service-grid {category['shape']}" id="service-grid" aria-label="Todos os trabalhos de {escape(category['name'], quote=True)}">{grid_content}</section>
-    <section class="service-faq" aria-labelledby="faq-title"><h2 id="faq-title">Dúvidas sobre {escape(category['label'])}</h2>{faq_content}</section>
-    <noscript>Abra um trabalho para ver todos os detalhes. <a href="https://wa.me/5574999204407">Fale conosco no WhatsApp.</a></noscript>
+{'    ' + faq + chr(10) if faq else ''}    <noscript>Abra um trabalho para ver todos os detalhes. <a href="https://wa.me/5574999204407">Fale conosco no WhatsApp.</a></noscript>
   </main>'''
     (dist / category['path']).write_text(page(main, category['id']), encoding='utf-8')
 

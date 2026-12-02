@@ -32,6 +32,7 @@ class Metadata(HTMLParser):
         self.resources = []
         self.videos = []
         self.embeds = []
+        self.interactive_viewers = []
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if attrs.get('id'): self.ids.append(attrs['id'])
@@ -39,7 +40,9 @@ class Metadata(HTMLParser):
         if tag == 'a': self.links.append(attrs.get('href',''))
         if tag == 'img': self.images.append(attrs)
         if tag == 'video' and attrs.get('src'): self.videos.append(attrs)
-        if tag == 'iframe' and attrs.get('src'): self.embeds.append(attrs['src'])
+        if tag == 'iframe' and attrs.get('src'):
+            target = self.interactive_viewers if 'data-interactive-viewer' in attrs else self.embeds
+            target.append(attrs['src'])
         if tag == 'script' and attrs.get('src'): self.resources.append(attrs['src'])
         if tag == 'link' and attrs.get('rel')=='stylesheet': self.resources.append(attrs.get('href',''))
         if tag == 'meta':
@@ -63,6 +66,7 @@ titles = set()
 link_graph = {}
 project_media = {}
 project_paths = {project['path'] for project in projects}
+interactive_projects = {p['path']: p['interactive'] for p in projects if p.get('interactive')}
 expected_title_count = len(pages)
 for page in pages:
     html = (root / page).read_text(encoding='utf-8')
@@ -85,6 +89,11 @@ for page in pages:
     titles.add(title)
     assert parsed.h1_count == 1, (page,'h1',parsed.h1_count)
     assert len(parsed.ids)==len(set(parsed.ids)), (page,'ids repetidos')
+    if page in interactive_projects:
+        viewer = interactive_projects[page]
+        assert parsed.interactive_viewers == [viewer] and (root / viewer).is_file(), (page, 'visualizador 3D ausente')
+    else:
+        assert not parsed.interactive_viewers, (page, 'visualizador 3D inesperado')
     if page in project_paths:
         project_media[url] = (parsed.videos, parsed.embeds)
     targets=[]

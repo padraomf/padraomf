@@ -222,6 +222,17 @@
         "answer": "Você pode conversar com a Padrão MF sobre gravação, edição ou as duas etapas. Informe o objetivo do vídeo, a plataforma de publicação, a data e os materiais que já tem disponíveis."
       }
     ]
+  },
+  {
+    "id": "mapa-3d-evento",
+    "name": "Mapa 3D Evento",
+    "label": "Mapa 3D Evento",
+    "shape": "landscape",
+    "path": "mapa-3d-evento.html",
+    "description": "Mapas 3D interativos para apresentar a estrutura de shows, festivais e gravações.",
+    "heading": "Mapa 3D Evento",
+    "details": "Explore o palco, a passarela e as áreas do público por diferentes ângulos.",
+    "seoTitle": "Mapa 3D Evento | Padrão MF"
   }
 ];
   const PROJECTS = /* PROJECTS_START */
@@ -1072,7 +1083,7 @@
   },
   {
     "id": "sergio-do-forro-dvd-in-casa",
-    "category": "audiovisual",
+    "category": "mapa-3d-evento",
     "title": "Sérgio do Forró In Casa",
     "type": "Maquete interativa 3D",
     "description": "Explore a maquete da gravação do DVD de Sérgio do Forró In Casa. Veja o palco, a passarela, o público e as câmeras, e acompanhe a abertura no ritmo de Viciado em Mulher.",
