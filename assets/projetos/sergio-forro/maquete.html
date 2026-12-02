@@ -70,7 +70,9 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body,Ari
 .bar button.go:hover{background:#58efa9}
 .bar button:not(.go).on{background:#163426;color:var(--green);border-color:var(--green)}
 .map-share{pointer-events:auto;display:inline-flex;align-items:center;min-height:28px;padding:3px 9px;color:var(--green);font-size:.72rem;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+.map-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
 .map-share:hover{border-color:var(--green)}
+.map-request{border-color:#1ce58e65}
 .foto .map-controls,.foto .map-audio{display:none}
 @media(max-width:430px){.bar button,.bar button.go{min-height:33px;padding:5px 7px;font-size:.68rem}.map-controls{padding-inline:5px}}
 </style>
@@ -96,7 +98,8 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body,Ari
 <button type="button" data-v="banda">A banda</button>
 <button type="button" data-v="monitor">Monitoramento DVD</button>
 </nav>
-<a class="map-share" href="https://wa.me/?text=Conhe%C3%A7a%20a%20maquete%203D%20da%20grava%C3%A7%C3%A3o%20do%20DVD%20de%20S%C3%A9rgio%20do%20Forr%C3%B3%20In%20Casa%3A%20https%3A%2F%2Fwww.padraomf.com%2Fsergio-do-forro-dvd-in-casa.html" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+<div class="map-actions"><a class="map-share" href="https://wa.me/?text=Conhe%C3%A7a%20a%20maquete%203D%20da%20grava%C3%A7%C3%A3o%20do%20DVD%20de%20S%C3%A9rgio%20do%20Forr%C3%B3%20In%20Casa%3A%20https%3A%2F%2Fwww.padraomf.com%2Fsergio-do-forro-dvd-in-casa.html" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+<a class="map-share map-request" href="https://wa.me/5574999204407?text=Ol%C3%A1!%20Vi%20o%20mapa%203D%20de%20S%C3%A9rgio%20do%20Forr%C3%B3%20In%20Casa%20e%20gostaria%20de%20fazer%20um%20mapa%203D%20para%20meu%20evento." target="_blank" rel="noopener">Faça seu mapa 3D</a></div>
 </div>
 <audio id="openingAudio" src="viciado-em-mulher.mp3" preload="none" hidden></audio>
 
@@ -2146,7 +2149,8 @@ THE SOFTWARE.
 <script>
 {
 const T=THREE,cv=document.getElementById('c');
-const hash=(location.hash||'').slice(1),foto=hash.endsWith('-foto'),startView=hash.replace('-foto','')||'cima';
+const defaultView='abertura';
+const hash=(location.hash||'').slice(1),foto=hash.endsWith('-foto'),startView=hash.replace('-foto','')||defaultView;
 if(foto)document.body.classList.add('foto');
 const R = (() => {
   try { return new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'}); }
@@ -3287,7 +3291,7 @@ const openingSeconds=(run,now)=>{
   return run.started&&Number.isFinite(openingAudio.currentTime)?Math.max(0,openingAudio.currentTime):0;
 };
 
-const resolveView=key=>Object.hasOwn(V,key)?key:'cima';
+const resolveView=key=>Object.hasOwn(V,key)?key:defaultView;
 const go=(key,instant)=>{
   const k=resolveView(key), [position,target]=V[k];
   for(const button of document.querySelectorAll('.bar button[data-v]')){
