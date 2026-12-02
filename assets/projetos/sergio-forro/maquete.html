@@ -55,13 +55,36 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body,Ari
 .bar button.on,.bar button.go.on{background:var(--green);color:#04140c;border-color:var(--green)}
 .bar button.go{color:var(--green);border-color:var(--green);background:#0b2117}
 @media(max-width:600px){.bar{padding-inline:8px}.bar button{font-size:.8125rem;min-height:42px}}
+
+.head{top:calc(env(safe-area-inset-top,0px) + 9px);left:10px;max-width:min(430px,calc(100% - 64px));padding:8px 10px;border-radius:7px}
+.head h1{font-size:clamp(15px,2vw,20px);line-height:1.2}
+.head .opening-hint{margin-top:3px;font-size:12px;line-height:1.25}
+.head .pan-hint{display:none}
+.map-audio{position:fixed;top:calc(env(safe-area-inset-top,0px) + 9px);right:max(10px,env(safe-area-inset-right,0px));display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:7px;color:var(--green);background:var(--panel)}
+.map-audio:disabled{opacity:.58}
+.map-audio svg{width:17px;height:17px;fill:currentColor;stroke:none}
+.map-controls{position:fixed;right:0;bottom:0;left:0;display:grid;justify-items:center;gap:5px;padding:14px 8px calc(7px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#030605ec);pointer-events:none}
+.bar{position:static;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:800px;padding:0;background:none}
+.bar button,.bar button.go{pointer-events:auto;min-height:34px;padding:5px 9px;font-size:.75rem;line-height:1.18;white-space:nowrap;border-radius:5px}
+.bar button.go,.bar button.go.on{background:var(--green);border-color:var(--green);color:#04140c}
+.bar button.go:hover{background:#58efa9}
+.bar button:not(.go).on{background:#163426;color:var(--green);border-color:var(--green)}
+.map-share{pointer-events:auto;display:inline-flex;align-items:center;min-height:28px;padding:3px 9px;color:var(--green);font-size:.72rem;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+.map-share:hover{border-color:var(--green)}
+.foto .map-controls,.foto .map-audio{display:none}
+@media(max-width:430px){.bar button,.bar button.go{min-height:33px;padding:5px 7px;font-size:.68rem}.map-controls{padding-inline:5px}}
 </style>
 </head>
 <body>
 <noscript>Ative o JavaScript para abrir o modelo 3D.</noscript>
 <div id="load" role="status">Preparando o palco e a plateia…</div>
 <canvas id="c" aria-label="Maquete 3D interativa do Palco Sérgio do Forró In Casa"></canvas>
-<div class="head"><h1>Palco Sérgio do Forró</h1><p class="opening-hint" id="openingHint" role="status">Clique em Abertura do Sérgio para começar a entrada com música.</p><p class="pan-hint">Arraste para girar, role para aproximar e escolha uma vista abaixo.</p></div>
+<div class="head"><h1>Palco Sérgio do Forró</h1><p class="opening-hint" id="openingHint" role="status">Toque em Abertura do Sérgio.</p><p class="pan-hint">Arraste para girar, role para aproximar e escolha uma vista abaixo.</p></div>
+
+<button type="button" id="audioToggle" class="map-audio" aria-label="Áudio disponível na abertura" title="Áudio disponível na abertura" disabled>
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path id="audioIcon" d="M8 5v14l11-7z"/></svg>
+</button>
+<div class="map-controls">
 <nav class="bar" id="bar" aria-label="Abertura e vistas do palco">
 <button type="button" class="go" id="abre" data-v="abertura">Abertura do Sérgio</button>
 <button type="button" data-v="aerea">Vista aérea</button>
@@ -73,6 +96,8 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body,Ari
 <button type="button" data-v="banda">A banda</button>
 <button type="button" data-v="monitor">Monitoramento DVD</button>
 </nav>
+<a class="map-share" href="https://wa.me/?text=Conhe%C3%A7a%20a%20maquete%203D%20da%20grava%C3%A7%C3%A3o%20do%20DVD%20de%20S%C3%A9rgio%20do%20Forr%C3%B3%20In%20Casa%3A%20https%3A%2F%2Fwww.padraomf.com%2Fsergio-do-forro-dvd-in-casa.html" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+</div>
 <audio id="openingAudio" src="viciado-em-mulher.mp3" preload="none" hidden></audio>
 
 <script>
@@ -2121,7 +2146,7 @@ THE SOFTWARE.
 <script>
 {
 const T=THREE,cv=document.getElementById('c');
-const hash=(location.hash||'').slice(1),foto=hash.endsWith('-foto'),startView=hash.replace('-foto','')||'aerea';
+const hash=(location.hash||'').slice(1),foto=hash.endsWith('-foto'),startView=hash.replace('-foto','')||'cima';
 if(foto)document.body.classList.add('foto');
 const R = (() => {
   try { return new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'}); }
@@ -3203,6 +3228,28 @@ const cameraInterval=5;
 const openingAudio=document.getElementById('openingAudio');
 const openingHint=document.getElementById('openingHint');
 const openingHelp=openingHint.textContent;
+
+const audioToggle=document.getElementById('audioToggle');
+const audioIcon=document.getElementById('audioIcon');
+let openingAudioUsed=false;
+const syncAudioToggle=()=>{
+  const playing=!openingAudio.paused&&!openingAudio.ended;
+  const label=playing?'Pausar áudio':openingAudioUsed&&!openingAudio.ended?'Retomar áudio':'Áudio disponível na abertura';
+  audioToggle.disabled=!openingAudioUsed||openingAudio.ended||Boolean(openingAudio.error);
+  audioToggle.setAttribute('aria-label',label);
+  audioToggle.title=label;
+  audioIcon.setAttribute('d',playing?'M7 5h4v14H7zm6 0h4v14h-4z':'M8 5v14l11-7z');
+};
+for(const event of ['play','playing','pause','ended','error','emptied']){
+  openingAudio.addEventListener(event,syncAudioToggle);
+}
+audioToggle.addEventListener('click',()=>{
+  if(!openingAudioUsed||openingAudio.ended)return;
+  if(!openingAudio.paused){openingAudio.pause();return;}
+  Promise.resolve(openingAudio.play()).catch(()=>{
+    openingHint.textContent='Não foi possível retomar o áudio. Tente novamente.';
+  });
+});
 const audioSourceReady=Boolean(openingAudio.src);
 const useOpeningFallback=run=>{
   if((show!==run&&cameraTour?.run!==run)||run.fallbackAt!==null)return;
@@ -3219,6 +3266,8 @@ const startOpening=()=>{
   show=run;
   cameraTour={run,index:-1};
   openingHint.textContent=openingHelp;
+  openingAudioUsed=audioSourceReady;
+  syncAudioToggle();
   if(!audioSourceReady){
     useOpeningFallback(run);
     return;
@@ -3238,7 +3287,7 @@ const openingSeconds=(run,now)=>{
   return run.started&&Number.isFinite(openingAudio.currentTime)?Math.max(0,openingAudio.currentTime):0;
 };
 
-const resolveView=key=>Object.hasOwn(V,key)?key:'aerea';
+const resolveView=key=>Object.hasOwn(V,key)?key:'cima';
 const go=(key,instant)=>{
   const k=resolveView(key), [position,target]=V[k];
   for(const button of document.querySelectorAll('.bar button[data-v]')){

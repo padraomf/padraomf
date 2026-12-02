@@ -229,7 +229,7 @@
     "label": "Mapa 3D Evento",
     "shape": "landscape",
     "path": "mapa-3d-evento.html",
-    "description": "Mapas 3D interativos para apresentar a estrutura de shows, festivais e gravações.",
+    "description": "Mapas interativos de shows e eventos.",
     "heading": "Mapa 3D Evento",
     "details": "Explore o palco, a passarela e as áreas do público por diferentes ângulos.",
     "seoTitle": "Mapa 3D Evento | Padrão MF"
@@ -1089,6 +1089,8 @@
     "description": "Explore a maquete da gravação do DVD de Sérgio do Forró In Casa. Veja o palco, a passarela, o público e as câmeras, e acompanhe a abertura no ritmo de Viciado em Mulher.",
     "image": "assets/projetos/sergio-forro/mapa-aereo.webp",
     "interactive": "assets/projetos/sergio-forro/maquete.html",
+    "shareImage": "assets/projetos/sergio-forro/passarela-abertura.webp",
+    "shareAlt": "Sérgio na passarela, na abertura da maquete 3D",
     "artist": "Maciel Félix",
     "demo": false,
     "path": "sergio-do-forro-dvd-in-casa.html"

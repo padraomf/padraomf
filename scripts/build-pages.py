@@ -58,8 +58,9 @@ for p in projects:
     if image_for(p).startswith('https://'):
         share_images[p['id']] = (image_for(p), 480, 360)
         continue
-    source = dist / image_for(p)
-    path = f'assets/share/{p["id"]}.jpg'
+    source = dist / (p.get('shareImage') or image_for(p))
+    suffix = '-' + source.stem if p.get('shareImage') else ''
+    path = f'assets/share/{p["id"]}{suffix}.jpg'
     with Image.open(source) as im:
         image_options = {}
         if p.get('artist'):
@@ -97,10 +98,10 @@ def metadata(title, description, path, records):
                  '<meta property="og:image:type" content="image/jpeg">',
                  f'<meta property="og:image:width" content="{w}">',
                  f'<meta property="og:image:height" content="{h}">',
-                 f'<meta property="og:image:alt" content="{e(p["title"])}">']
+                 f'<meta property="og:image:alt" content="{e(p.get("shareAlt") or p["title"])}">']
         if i==0:
             tags += [f'<meta name="twitter:image" content="{e(image_url)}">',
-                     f'<meta name="twitter:image:alt" content="{e(p["title"])}">']
+                     f'<meta name="twitter:image:alt" content="{e(p.get("shareAlt") or p["title"])}">']
     if not records:
         with Image.open(dist / assets['logo']) as im:
             width, height = im.size
@@ -197,12 +198,29 @@ def interactive_cover(p, eager=False):
     return (f'<img src="{escape(image_for(p), quote=True)}" width="{width}" height="{height}"'
             f' alt="Vista aérea da maquete de {escape(p["title"], quote=True)}" loading="{loading}" decoding="async">')
 
-def interactive_media(p):
+def interactive_page(p, category):
+    title = f'{p["title"]} | {p["type"]} | Padrão MF'
     path = escape(p['interactive'], quote=True)
-    title = escape('Maquete 3D de ' + p['title'], quote=True)
-    return (f'<div class="interactive-preview">'
-            f'<iframe src="{path}" title="{title}" data-interactive-viewer allow="autoplay; fullscreen" allowfullscreen></iframe>'
-            f'<a class="interactive-direct" href="{path}" target="_blank" rel="noopener">Abrir maquete em nova aba</a></div>')
+    label = escape('Maquete 3D de ' + p['title'], quote=True)
+    return f'''<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#030605">
+  <meta name="description" content="{escape(p['description'], quote=True)}">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <title>{escape(title)}</title>
+  {metadata(title, p['description'], p['path'], [p])}
+  {structured_data(title, p['description'], p['path'], category, p, False)}
+  <link rel="stylesheet" href="{asset_url('assets/interactive-project.css')}">
+</head>
+<body class="interactive-map-page">
+  <h1 class="map-sr-only">{escape(p['title'])}</h1>
+  <iframe src="{path}" title="{label}" data-interactive-viewer allow="autoplay; fullscreen" allowfullscreen></iframe>
+</body>
+</html>
+'''
 
 
 def page(main, service='', project=None, about=False, error=False):
@@ -314,6 +332,17 @@ home = '''<main>
 home=home.replace('<div id="shelves"></div>','<div id="shelves">'+''.join(shelf_markup(c,i) for i,c in enumerate(categories,1))+'</div>')
 (dist / 'index.html').write_text(page(home), encoding='utf-8')
 for index, category in enumerate(categories, 1):
+    if category['id'] == 'mapa-3d-evento':
+        cards = ''.join(card_markup(p, i == 0)
+                        for i, p in enumerate(p for p in projects if p['category'] == category['id']))
+        compact = f'''<main id="portfolio" class="map-catalog">
+    <h1>{escape(category['name'])}</h1>
+    <p>{escape(category['description'])}</p>
+    <div class="map-catalog-grid">{cards}</div>
+  </main>'''
+        (dist / category['path']).write_text(page(compact, category['id']), encoding='utf-8')
+        continue
+
     count = sum(p['category'] == category['id'] for p in projects)
     contact = whatsapp(category)
     faq_content=''.join('<details><summary>'+escape(item['question'])+'</summary><p>'+escape(item['answer'])+'</p></details>' for item in category.get('faq',[]))
@@ -347,8 +376,9 @@ def related_projects(project):
 for p in projects:
     category=category_for(p)
     if p.get('interactive'):
-        media=interactive_media(p)
-    elif p.get('youtubeId'):
+        (dist / project_path(p)).write_text(interactive_page(p, category), encoding='utf-8')
+        continue
+    if p.get('youtubeId'):
         media=youtube_markup(p)
     elif p.get('video'):
         media=f'<video src="{p["video"]}" poster="{image_for(p)}" controls playsinline preload="none" aria-label="{escape(p["title"],quote=True)}"></video>'
@@ -358,7 +388,7 @@ for p in projects:
         media=f'<img src="{image_for(p)}" alt="{escape(p["title"],quote=True)}" width="{width}" height="{height}" decoding="async">'
     main=f'''<main id="portfolio" class="detail-page">
       <a class="breadcrumb" href="{category['path']}">← Voltar para {escape(category['name'])}</a>
-      <article class="detail-layout{' interactive-layout' if p.get('interactive') else ''}">
+      <article class="detail-layout">
         <div class="project-media detail-media">{media}</div>
         <div class="detail-info"><div class="eyebrow">{escape(category['label'])}</div><h1>{escape(p['title'])}</h1><span class="detail-type">{escape(p['type'])}</span><p>{escape(p['description'])}</p><div class="detail-actions"><a class="button button-green" {whatsapp(project=p)}>Quero um projeto assim · WhatsApp {arrow}</a>{share_button(project=p)}</div><a class="work-detail" href="{category['path']}">Ver mais trabalhos deste serviço</a></div>
       </article>
