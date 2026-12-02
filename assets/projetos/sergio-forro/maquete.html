@@ -56,11 +56,15 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body,Ari
 .bar button.go{color:var(--green);border-color:var(--green);background:#0b2117}
 @media(max-width:600px){.bar{padding-inline:8px}.bar button{font-size:.8125rem;min-height:42px}}
 
-.head{top:calc(env(safe-area-inset-top,0px) + 9px);left:10px;max-width:min(430px,calc(100% - 64px));padding:8px 10px;border-radius:7px}
+.map-top{position:fixed;top:calc(env(safe-area-inset-top,0px) + 9px);left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1fr) auto 36px;align-items:start;gap:6px;pointer-events:none}
+.map-top .head{position:static;justify-self:start;max-width:430px;padding:8px 10px;border-radius:7px;pointer-events:auto}
+.map-home{display:grid;place-items:center;width:clamp(74px,24vw,108px);height:36px;padding:3px 5px;background:#030605dc;border:1px solid var(--line);border-radius:7px;pointer-events:auto}
+.map-home img{width:100%;height:100%;object-fit:contain}
+.map-home:hover{border-color:var(--green)}
 .head h1{font-size:clamp(15px,2vw,20px);line-height:1.2}
 .head .opening-hint{margin-top:3px;font-size:12px;line-height:1.25}
 .head .pan-hint{display:none}
-.map-audio{position:fixed;top:calc(env(safe-area-inset-top,0px) + 9px);right:max(10px,env(safe-area-inset-right,0px));display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:7px;color:var(--green);background:var(--panel)}
+.map-audio{pointer-events:auto;display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:7px;color:var(--green);background:var(--panel)}
 .map-audio:disabled{opacity:.58}
 .map-audio svg{width:17px;height:17px;fill:currentColor;stroke:none}
 .map-controls{position:fixed;right:0;bottom:0;left:0;display:grid;justify-items:center;gap:5px;padding:14px 8px calc(7px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#030605ec);pointer-events:none}
@@ -73,7 +77,7 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body,Ari
 .map-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
 .map-share:hover{border-color:var(--green)}
 .map-request{border-color:#1ce58e65}
-.foto .map-controls,.foto .map-audio{display:none}
+.foto .map-controls,.foto .map-top{display:none}
 @media(max-width:430px){.bar button,.bar button.go{min-height:33px;padding:5px 7px;font-size:.68rem}.map-controls{padding-inline:5px}}
 </style>
 </head>
@@ -81,11 +85,14 @@ html,body{background:var(--bg);color:var(--text);font-family:var(--font-body,Ari
 <noscript>Ative o JavaScript para abrir o modelo 3D.</noscript>
 <div id="load" role="status">Preparando o palco e a plateia…</div>
 <canvas id="c" aria-label="Maquete 3D interativa do Palco Sérgio do Forró In Casa"></canvas>
+<div class="map-top">
 <div class="head"><h1>Palco Sérgio do Forró</h1><p class="opening-hint" id="openingHint" role="status">Toque em Abertura do Sérgio.</p><p class="pan-hint">Arraste para girar, role para aproximar e escolha uma vista abaixo.</p></div>
 
+<a class="map-home" href="../../../" target="_top" aria-label="Voltar ao início do Portfólio Padrão MF" title="Voltar ao portfólio"><img src="../../logo-oficial.png" alt="Padrão MF" width="96" height="30"></a>
 <button type="button" id="audioToggle" class="map-audio" aria-label="Áudio disponível na abertura" title="Áudio disponível na abertura" disabled>
   <svg aria-hidden="true" viewBox="0 0 24 24"><path id="audioIcon" d="M8 5v14l11-7z"/></svg>
 </button>
+</div>
 <div class="map-controls">
 <nav class="bar" id="bar" aria-label="Abertura e vistas do palco">
 <button type="button" class="go" id="abre" data-v="abertura">Abertura do Sérgio</button>
@@ -2149,7 +2156,7 @@ THE SOFTWARE.
 <script>
 {
 const T=THREE,cv=document.getElementById('c');
-const defaultView='abertura';
+const defaultView='inicial';
 const hash=(location.hash||'').slice(1),foto=hash.endsWith('-foto'),startView=hash.replace('-foto','')||defaultView;
 if(foto)document.body.classList.add('foto');
 const R = (() => {
@@ -3226,6 +3233,7 @@ const V={
   monitor:[[7.5,6.5,17],[-.5,1.2,5]]
 };
 let tw=null, show=null, cameraTour=null;
+const initialCamera=[[-10.8,14,18.2],V.abertura[1]];
 const tourViews=Object.keys(V).filter(name=>name!=='abertura');
 const cameraInterval=5;
 
@@ -3293,7 +3301,7 @@ const openingSeconds=(run,now)=>{
 
 const resolveView=key=>Object.hasOwn(V,key)?key:defaultView;
 const go=(key,instant)=>{
-  const k=resolveView(key), [position,target]=V[k];
+  const k=resolveView(key), [position,target]=k===defaultView?initialCamera:V[k];
   for(const button of document.querySelectorAll('.bar button[data-v]')){
     const active=button.dataset.v===k;
     button.classList.toggle('on',active);
